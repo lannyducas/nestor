@@ -1,158 +1,183 @@
-# Nestor — Auth Slice Setup
+# Nestor
 
-## Prerequisites
-- Python 3.11+
-- Docker Desktop running
+A focused reading environment for serious texts — political philosophy, literary
+fiction, poetry. Clean reader with personal annotations, thematic tagging, and
+side-by-side translation comparison.
+
+## Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Backend | Python · Flask · SQLAlchemy · Flask-Migrate |
+| Database | PostgreSQL |
+| Frontend | React · Vite · Tailwind CSS v4 |
+| Deployment | Railway (backend) · Vercel (frontend) |
 
 ---
 
-## 1. Project setup
+## Running locally
+
+### Prerequisites
+
+- Python 3.11+
+- Node.js 18+
+- Docker Desktop (for the local Postgres container)
+
+### 1. Clone and set up Python
 
 ```bash
-# Create and activate a virtual environment
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+git clone https://github.com/your-username/nestor.git
+cd nestor
 
-# Install dependencies
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
----
-
-## 2. Environment
+### 2. Configure environment
 
 ```bash
 cp .env.example .env
-# Edit .env if you want to change credentials (defaults are fine for local dev)
+# Defaults work for local dev — edit if you want different Postgres credentials
 ```
 
----
-
-## 3. Start the database
+### 3. Start Postgres
 
 ```bash
 docker compose up -d
 ```
 
-Postgres will be available at `localhost:5432`. Data persists in a Docker volume between restarts.
+### 4. Run migrations and seed data
+
+```bash
+flask --app run.py db upgrade   # apply all migrations
+flask --app run.py seed         # load the curated catalog (17 works / 20 texts)
+```
+
+### 5. Start the backend
+
+```bash
+flask run --port 5000
+```
+
+### 6. Start the frontend
+
+```bash
+cd client
+npm install
+npm run dev -- --port 5173
+```
+
+Open [http://localhost:5173](http://localhost:5173).
 
 ---
 
-## 4. Run database migrations
-
-```bash
-flask --app run.py db init      # only needed once, creates the migrations/ folder
-flask --app run.py db migrate -m "initial user table"
-flask --app run.py db upgrade
-```
-
----
-
-## 5. Start the Flask server
-
-```bash
-python run.py
-```
-
-Server runs at `http://localhost:5000`.
-
----
-
-## 6. Manual test — verify auth works
-
-Use curl or any HTTP client (Postman, Insomnia, HTTPie).
-
-### Register
-```bash
-curl -s -X POST http://localhost:5000/auth/register \
-  -H "Content-Type: application/json" \
-  -c cookies.txt \
-  -d '{
-    "email": "test@example.com",
-    "display_name": "Test User",
-    "password": "password123",
-    "password_confirm": "password123"
-  }' | python -m json.tool
-```
-Expected: `201` with user object.
-
-### Check session
-```bash
-curl -s http://localhost:5000/auth/me \
-  -b cookies.txt | python -m json.tool
-```
-Expected: `200` with same user object.
-
-### Logout
-```bash
-curl -s -X POST http://localhost:5000/auth/logout \
-  -b cookies.txt -c cookies.txt | python -m json.tool
-```
-Expected: `200` with logout message.
-
-### Verify session is gone
-```bash
-curl -s http://localhost:5000/auth/me \
-  -b cookies.txt | python -m json.tool
-```
-Expected: `401 Not authenticated`.
-
-### Login
-```bash
-curl -s -X POST http://localhost:5000/auth/login \
-  -H "Content-Type: application/json" \
-  -c cookies.txt \
-  -d '{
-    "email": "test@example.com",
-    "password": "password123"
-  }' | python -m json.tool
-```
-Expected: `200` with user object.
-
-### Validation errors
-```bash
-# Short password
-curl -s -X POST http://localhost:5000/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "bad@example.com",
-    "display_name": "Bad User",
-    "password": "short",
-    "password_confirm": "short"
-  }' | python -m json.tool
-```
-Expected: `422` with errors array containing password length message.
-
-```bash
-# Duplicate email
-curl -s -X POST http://localhost:5000/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "test@example.com",
-    "display_name": "Duplicate",
-    "password": "password123",
-    "password_confirm": "password123"
-  }' | python -m json.tool
-```
-Expected: `409` with "Email already in use."
-
----
-
-## Project structure (auth slice)
+## Project structure
 
 ```
 nestor/
-├── docker-compose.yml
-├── .env.example
+├── run.py                   # WSGI entry point (gunicorn run:app)
+├── Procfile                 # Railway process definition
 ├── requirements.txt
-├── run.py
-└── app/
-    ├── __init__.py        # app factory
-    ├── config.py
-    ├── models/
-    │   ├── __init__.py
-    │   └── user.py
-    └── routes/
-        ├── __init__.py
-        └── auth.py
+├── docker-compose.yml       # Local Postgres
+├── .env.example
+├── migrations/              # Flask-Migrate / Alembic migrations
+├── app/
+│   ├── __init__.py          # App factory, extensions, blueprint registration
+│   ├── config.py            # Config class — reads env vars
+│   ├── reader.py            # Internet Archive fetch + chapter parsing
+│   ├── seeds.py             # Curated catalog seed data
+│   ├── utils/
+│   │   └── auth.py          # require_auth() shared by all protected routes
+│   ├── models/
+│   │   ├── user.py
+│   │   ├── work.py          # Work + Text
+│   │   ├── library.py       # LibraryItem (reading progress)
+│   │   ├── chapter.py
+│   │   ├── annotation.py
+│   │   ├── tag.py
+│   │   └── annotation_tag.py
+│   └── routes/
+│       ├── auth.py          # POST /auth/register|login|logout, GET /auth/me
+│       ├── catalog.py       # GET /catalog, /works/:id, /works/:id/translations|compare
+│       ├── library.py       # GET/POST/DELETE/PATCH /library
+│       ├── reader.py        # GET /texts/:id/content|chapters
+│       ├── annotations.py   # Full annotation CRUD + tag association
+│       └── tags.py          # Full tag CRUD
+└── client/
+    ├── vite.config.js       # Dev proxy + Tailwind plugin
+    ├── .env.example         # VITE_API_URL for production builds
+    └── src/
+        ├── lib/
+        │   └── api.js       # apiUrl() helper — routes fetches to Railway in prod
+        ├── context/
+        │   └── AuthContext.jsx
+        ├── components/
+        │   ├── Nav.jsx
+        │   ├── ReaderNav.jsx
+        │   ├── ReaderCore.jsx   # Shared: paragraph renderer, offset utils, tooltip
+        │   └── AnnotationPanel.jsx
+        └── pages/
+            ├── Catalog.jsx      # /
+            ├── WorkDetail.jsx   # /works/:workId
+            ├── Library.jsx      # /library
+            ├── Reader.jsx       # /reader/:textId
+            ├── Compare.jsx      # /compare/:workId
+            ├── TagBrowser.jsx   # /tags
+            ├── Login.jsx        # /login
+            └── Register.jsx     # /register
 ```
+
+---
+
+## Deploying
+
+### Backend → Railway
+
+1. Create a new Railway project and add a **Postgres** plugin — Railway injects
+   `DATABASE_URL` automatically.
+2. Connect your GitHub repo. Railway detects the `Procfile` and runs
+   `gunicorn run:app`.
+3. Set these environment variables in Railway:
+
+   | Variable | Value |
+   |----------|-------|
+   | `FLASK_ENV` | `production` |
+   | `FLASK_SECRET_KEY` | a long random string |
+   | `CORS_ORIGINS` | your Vercel frontend URL (e.g. `https://nestor.vercel.app`) |
+
+4. After the first deploy, run migrations via the Railway shell:
+   ```bash
+   flask --app run.py db upgrade
+   flask --app run.py seed
+   ```
+
+### Frontend → Vercel
+
+1. Import the repo in Vercel. Set the **root directory** to `client/`.
+2. Build command: `npm run build` — Vercel detects Vite automatically.
+3. Set this environment variable in Vercel:
+
+   | Variable | Value |
+   |----------|-------|
+   | `VITE_API_URL` | your Railway backend URL (e.g. `https://nestor-production.up.railway.app`) |
+
+4. Deploy. The `apiUrl()` helper in `src/lib/api.js` uses `VITE_API_URL` to
+   direct all API calls to Railway. In local dev, leave `VITE_API_URL` unset
+   and the Vite proxy handles routing to `localhost:5000`.
+
+---
+
+## Key architectural notes
+
+- **Annotation offsets** — DB stores absolute char offsets into the full IA text.
+  Each rendered `<p>` carries `data-para-start` so `getCharOffsetInChapter()`
+  can map a DOM selection back to an exact offset without counting across the
+  `\n\n` paragraph gaps.
+- **Chapter caching** — chapters are parsed once from the IA plain text and
+  persisted to Postgres. Subsequent loads hit the DB, not the IA endpoint.
+- **Session cookies** — Flask sessions with `SameSite=None; Secure` in production
+  so the Vercel frontend can send credentials cross-origin to Railway.
+- **Translation comparison** — `Annotation.work_id` is denormalised from
+  `Text.work_id` at creation time, enabling fast cross-translation annotation
+  queries without joins through the texts table.

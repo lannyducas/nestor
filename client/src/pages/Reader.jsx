@@ -8,6 +8,7 @@ import {
   ChapterText,
   SelectionTooltip,
 } from '../components/ReaderCore'
+import { apiUrl } from '../lib/api'
 
 function savedPref(key, fallback) {
   try { return localStorage.getItem(key) || fallback } catch { return fallback }
@@ -91,9 +92,9 @@ export default function Reader() {
     if (!user) return
     setLoading(true); setError(null)
     Promise.all([
-      fetch(`/api/texts/${textId}/chapters`, { credentials: 'include' })
+      fetch(apiUrl(`/api/texts/${textId}/chapters`), { credentials: 'include' })
         .then((r) => { if (!r.ok) throw new Error('Could not load chapter list.'); return r.json() }),
-      fetch(`/api/texts/${textId}/content`,  { credentials: 'include' })
+      fetch(apiUrl(`/api/texts/${textId}/content`),  { credentials: 'include' })
         .then((r) => {
           if (!r.ok) throw new Error(r.status === 502
             ? 'The source text is temporarily unavailable. Try again shortly.'
@@ -121,7 +122,7 @@ export default function Reader() {
   // ── Fetch library (progress + metadata) ────────────────────────────────────
   useEffect(() => {
     if (!user) return
-    fetch('/api/library', { credentials: 'include' })
+    fetch(apiUrl('/api/library'), { credentials: 'include' })
       .then((r) => r.ok ? r.json() : [])
       .then((items) => {
         const item = items.find((i) => i.text_id === textId)
@@ -138,7 +139,7 @@ export default function Reader() {
   // ── Fetch annotations for this text ────────────────────────────────────────
   useEffect(() => {
     if (!user) return
-    fetch(`/api/annotations?textId=${textId}`, { credentials: 'include' })
+    fetch(apiUrl(`/api/annotations?textId=${textId}`), { credentials: 'include' })
       .then((r) => r.ok ? r.json() : [])
       .then(setAnnotations)
       .catch(() => {})
@@ -156,7 +157,7 @@ export default function Reader() {
   const saveProgress = useCallback(async (index) => {
     if (!libraryItem) return
     setProgressSaving(true)
-    await fetch(`/api/library/${textId}`, {
+    await fetch(apiUrl(`/api/library/${textId}`), {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -217,7 +218,7 @@ export default function Reader() {
     setActiveSelection(null)
     window.getSelection()?.removeAllRanges()
 
-    const r = await fetch('/api/annotations', {
+    const r = await fetch(apiUrl('/api/annotations'), {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },

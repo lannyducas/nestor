@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Nav from '../components/Nav'
+import { apiUrl } from '../lib/api'
 
 // ── Tag browser ───────────────────────────────────────────────────────────────
 
@@ -33,7 +34,7 @@ export default function TagBrowser() {
   // Fetch all tags with annotation counts
   useEffect(() => {
     if (!user) return
-    fetch('/api/tags', { credentials: 'include' })
+    fetch(apiUrl('/api/tags'), { credentials: 'include' })
       .then((r) => r.ok ? r.json() : [])
       .then(setTags)
       .catch(() => {})
@@ -56,7 +57,7 @@ export default function TagBrowser() {
     setTagLoading(true)
 
     try {
-      const anns = await fetch(`/api/annotations?tagId=${tagId}`, { credentials: 'include' })
+      const anns = await fetch(apiUrl(`/api/annotations?tagId=${tagId}`), { credentials: 'include' })
         .then((r) => r.ok ? r.json() : [])
 
       setTagAnnotations(anns)
@@ -67,13 +68,13 @@ export default function TagBrowser() {
       const [works, chaptersArr] = await Promise.all([
         Promise.all(
           workIds.map((id) =>
-            fetch(`/api/works/${id}`, { credentials: 'include' })
+            fetch(apiUrl(`/api/works/${id}`), { credentials: 'include' })
               .then((r) => r.ok ? r.json() : null)
           )
         ),
         Promise.all(
           textIds.map((id) =>
-            fetch(`/api/texts/${id}/chapters`, { credentials: 'include' })
+            fetch(apiUrl(`/api/texts/${id}/chapters`), { credentials: 'include' })
               .then((r) => r.ok ? r.json() : [])
           )
         ),
@@ -106,7 +107,7 @@ export default function TagBrowser() {
     const name = renameValue.trim()
     setRenamingId(null)
     if (!name) return
-    const r = await fetch(`/api/tags/${tagId}`, {
+    const r = await fetch(apiUrl(`/api/tags/${tagId}`), {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -121,7 +122,7 @@ export default function TagBrowser() {
   // ── Delete ──────────────────────────────────────────────────────────────────
   async function deleteTag(tagId) {
     if (!confirm('Delete this tag? It will be removed from all annotations.')) return
-    const r = await fetch(`/api/tags/${tagId}`, { method: 'DELETE', credentials: 'include' })
+    const r = await fetch(apiUrl(`/api/tags/${tagId}`), { method: 'DELETE', credentials: 'include' })
     if (r.ok) {
       setTags((prev) => prev.filter((t) => t.id !== tagId))
       if (expandedId === tagId) setExpandedId(null)

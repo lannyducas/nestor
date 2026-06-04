@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Nav from '../components/Nav'
+import { apiUrl } from '../lib/api'
 
 const GENRES = ['all', 'philosophy', 'fiction', 'poetry', 'essay', 'other']
 
@@ -30,7 +31,7 @@ export default function Catalog() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    fetch('/api/catalog')
+    fetch(apiUrl('/api/catalog'))
       .then((r) => {
         if (!r.ok) throw new Error('Failed to load catalog')
         return r.json()

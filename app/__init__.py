@@ -1,6 +1,7 @@
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
+from flask_cors import CORS
 
 db = SQLAlchemy()
 migrate = Migrate()
@@ -16,6 +17,14 @@ def create_app():
     # Init extensions
     db.init_app(app)
     migrate.init_app(app, db)
+
+    # CORS — allow the Vercel frontend to send cookies with cross-origin requests.
+    # supports_credentials requires an explicit origin list (not "*").
+    CORS(
+        app,
+        origins=app.config["CORS_ORIGINS"],
+        supports_credentials=True,
+    )
 
     # Register blueprints
     from app.routes.auth import auth_bp

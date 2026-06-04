@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { apiUrl } from '../lib/api'
 
 const SCOPE_META = {
   this_translation: {
@@ -75,7 +76,7 @@ export default function AnnotationPanel({
 
   // Fetch user's tags
   useEffect(() => {
-    fetch('/api/tags', { credentials: 'include' })
+    fetch(apiUrl('/api/tags'), { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : []))
       .then(setTags)
       .catch(() => {})
@@ -94,7 +95,7 @@ export default function AnnotationPanel({
     if (!name) return
     setCreatingTag(true)
     try {
-      const r = await fetch('/api/tags', {
+      const r = await fetch(apiUrl('/api/tags'), {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -145,7 +146,7 @@ export default function AnnotationPanel({
 
       await Promise.all([
         ...toAdd.map((id) =>
-          fetch(`/api/annotations/${saved.id}/tags`, {
+          fetch(apiUrl(`/api/annotations/${saved.id}/tags`), {
             method: 'POST',
             credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
@@ -153,7 +154,7 @@ export default function AnnotationPanel({
           })
         ),
         ...toRemove.map((id) =>
-          fetch(`/api/annotations/${saved.id}/tags/${id}`, {
+          fetch(apiUrl(`/api/annotations/${saved.id}/tags/${id}`), {
             method: 'DELETE',
             credentials: 'include',
           })
@@ -174,7 +175,7 @@ export default function AnnotationPanel({
     if (!confirm('Remove this annotation?')) return
     setDeleting(true)
     try {
-      const r = await fetch(`/api/annotations/${annotation.id}`, {
+      const r = await fetch(apiUrl(`/api/annotations/${annotation.id}`), {
         method: 'DELETE',
         credentials: 'include',
       })

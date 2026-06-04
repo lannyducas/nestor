@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import Nav from '../components/Nav'
 import { useAuth } from '../context/AuthContext'
+import { apiUrl } from '../lib/api'
 
 function formatYear(year) {
   if (year < 0) return `${Math.abs(year)} BC`
@@ -22,7 +23,7 @@ export default function WorkDetail() {
   const [addingId, setAddingId] = useState(null) // which text is mid-request
 
   useEffect(() => {
-    fetch(`/api/works/${workId}`)
+    fetch(apiUrl(`/api/works/${workId}`))
       .then((r) => {
         if (!r.ok) throw new Error('Work not found')
         return r.json()
@@ -35,7 +36,7 @@ export default function WorkDetail() {
   // Fetch the user's library to pre-mark already-saved texts
   useEffect(() => {
     if (!user) return
-    fetch('/api/library', { credentials: 'include' })
+    fetch(apiUrl('/api/library'), { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : []))
       .then((items) => setSavedIds(new Set(items.map((i) => i.text_id))))
       .catch(() => {})
@@ -47,7 +48,7 @@ export default function WorkDetail() {
       return
     }
     setAddingId(textId)
-    const r = await fetch('/api/library', {
+    const r = await fetch(apiUrl('/api/library'), {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },

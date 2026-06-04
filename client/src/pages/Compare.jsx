@@ -8,6 +8,7 @@ import {
   ChapterText,
   SelectionTooltip,
 } from '../components/ReaderCore'
+import { apiUrl } from '../lib/api'
 
 function savedPref(key, fallback) {
   try { return localStorage.getItem(key) || fallback } catch { return fallback }
@@ -177,7 +178,7 @@ export default function Compare() {
   // ── Fetch translations list ───────────────────────────────────────────────────
   useEffect(() => {
     if (!workId) return
-    fetch(`/api/works/${workId}/translations`)
+    fetch(apiUrl(`/api/works/${workId}/translations`))
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
         if (!data) return
@@ -193,7 +194,7 @@ export default function Compare() {
   // ── Fetch compare metadata ────────────────────────────────────────────────────
   useEffect(() => {
     if (!textAId || !textBId || textAId === textBId) return
-    fetch(`/api/works/${workId}/compare?textA=${textAId}&textB=${textBId}`)
+    fetch(apiUrl(`/api/works/${workId}/compare?textA=${textAId}&textB=${textBId}`))
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
         if (data) setChapterSyncWarning(data.chapter_sync_warning)
@@ -209,10 +210,10 @@ export default function Compare() {
     setContentB('')
 
     Promise.all([
-      fetch(`/api/texts/${textAId}/chapters`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []),
-      fetch(`/api/texts/${textAId}/content`,  { credentials: 'include' }).then((r) => r.ok ? r.text() : ''),
-      fetch(`/api/texts/${textBId}/chapters`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []),
-      fetch(`/api/texts/${textBId}/content`,  { credentials: 'include' }).then((r) => r.ok ? r.text() : ''),
+      fetch(apiUrl(`/api/texts/${textAId}/chapters`), { credentials: 'include' }).then((r) => r.ok ? r.json() : []),
+      fetch(apiUrl(`/api/texts/${textAId}/content`),  { credentials: 'include' }).then((r) => r.ok ? r.text() : ''),
+      fetch(apiUrl(`/api/texts/${textBId}/chapters`), { credentials: 'include' }).then((r) => r.ok ? r.json() : []),
+      fetch(apiUrl(`/api/texts/${textBId}/content`),  { credentials: 'include' }).then((r) => r.ok ? r.text() : ''),
     ])
       .then(([chA, cA, chB, cB]) => {
         setChaptersA(chA); setContentA(cA)
@@ -224,13 +225,13 @@ export default function Compare() {
   // ── Fetch annotations for both panes ─────────────────────────────────────────
   useEffect(() => {
     if (!user || !textAId) return
-    fetch(`/api/annotations?textId=${textAId}`, { credentials: 'include' })
+    fetch(apiUrl(`/api/annotations?textId=${textAId}`), { credentials: 'include' })
       .then((r) => r.ok ? r.json() : []).then(setAnnotationsA).catch(() => {})
   }, [user, textAId])
 
   useEffect(() => {
     if (!user || !textBId) return
-    fetch(`/api/annotations?textId=${textBId}`, { credentials: 'include' })
+    fetch(apiUrl(`/api/annotations?textId=${textBId}`), { credentials: 'include' })
       .then((r) => r.ok ? r.json() : []).then(setAnnotationsB).catch(() => {})
   }, [user, textBId])
 
@@ -265,7 +266,7 @@ export default function Compare() {
     setActiveSelection(null)
     window.getSelection()?.removeAllRanges()
 
-    const r = await fetch('/api/annotations', {
+    const r = await fetch(apiUrl('/api/annotations'), {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
