@@ -3,9 +3,9 @@
 // Dev (Vite proxy):   VITE_API_URL is undefined → return path as-is
 //                     Vite proxies /api/* → http://localhost:5000/* (strips /api prefix)
 //
-// Production:         VITE_API_URL = 'https://your-app.up.railway.app'
-//                     → strip /api prefix, prepend Railway base URL
-//                     /api/auth/login → https://your-app.up.railway.app/auth/login
+// Production:         VITE_API_URL = 'https://your-app.onrender.com'
+//                     → strip /api prefix, prepend Render base URL
+//                     /api/auth/login → https://your-app.onrender.com/auth/login
 //
 // Usage:  fetch(apiUrl('/api/auth/login'), { ... })
 

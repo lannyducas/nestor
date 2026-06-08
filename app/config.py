@@ -6,11 +6,11 @@ load_dotenv()
 
 class Config:
     # ── Database ──────────────────────────────────────────────────────────────
-    # Railway injects DATABASE_URL automatically for its managed Postgres.
+    # Render injects DATABASE_URL automatically for its managed Postgres.
     # Fall back to building the URI from individual vars for local dev.
     _database_url = os.getenv("DATABASE_URL")
     if _database_url:
-        # Railway sometimes provides "postgres://" which SQLAlchemy requires as
+        # Render sometimes provides "postgres://" which SQLAlchemy requires as
         # "postgresql://" for the psycopg2 dialect.
         SQLALCHEMY_DATABASE_URI = _database_url.replace(
             "postgres://", "postgresql://", 1

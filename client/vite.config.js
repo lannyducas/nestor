@@ -5,10 +5,10 @@ import tailwindcss from '@tailwindcss/vite'
 // VITE_API_URL controls two things:
 //  - Dev proxy target (this file, Node context): where to forward /api/* requests
 //  - Production fetch base (import.meta.env.VITE_API_URL, browser context): the
-//    Railway backend URL, used by src/lib/api.js to build absolute URLs
+//    Render backend URL, used by src/lib/api.js to build absolute URLs
 //
 // Local dev: leave VITE_API_URL unset (defaults to http://localhost:5000)
-// Production: set VITE_API_URL=https://your-app.up.railway.app in Vercel env vars
+// Production: set VITE_API_URL=https://your-app.onrender.com in Vercel env vars (already correct)
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

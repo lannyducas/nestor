@@ -45,6 +45,9 @@ def create_app():
     from app.routes.tags import tags_bp
     app.register_blueprint(tags_bp)
 
+    from app.routes.setup import setup_bp
+    app.register_blueprint(setup_bp)
+
     # Import models so Flask-Migrate can detect them
     from app.models import user  # noqa: F401
     from app.models import work  # noqa: F401

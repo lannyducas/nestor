@@ -11,7 +11,7 @@ side-by-side translation comparison.
 | Backend | Python · Flask · SQLAlchemy · Flask-Migrate |
 | Database | PostgreSQL |
 | Frontend | React · Vite · Tailwind CSS v4 |
-| Deployment | Railway (backend) · Vercel (frontend) |
+| Deployment | Render (backend) · Vercel (frontend) |
 
 ---
 
@@ -77,7 +77,7 @@ Open [http://localhost:5173](http://localhost:5173).
 ```
 nestor/
 ├── run.py                   # WSGI entry point (gunicorn run:app)
-├── Procfile                 # Railway process definition
+├── Procfile                 # Render process definition
 ├── requirements.txt
 ├── docker-compose.yml       # Local Postgres
 ├── .env.example
@@ -109,7 +109,7 @@ nestor/
     ├── .env.example         # VITE_API_URL for production builds
     └── src/
         ├── lib/
-        │   └── api.js       # apiUrl() helper — routes fetches to Railway in prod
+        │   └── api.js       # apiUrl() helper — routes fetches to Render in prod
         ├── context/
         │   └── AuthContext.jsx
         ├── components/
@@ -132,25 +132,31 @@ nestor/
 
 ## Deploying
 
-### Backend → Railway
+### Backend → Render
 
-1. Create a new Railway project and add a **Postgres** plugin — Railway injects
+1. Create a new Render web service and add a **PostgreSQL** database — Render injects
    `DATABASE_URL` automatically.
-2. Connect your GitHub repo. Railway detects the `Procfile` and runs
+2. Connect your GitHub repo. Render detects the `Procfile` and runs
    `gunicorn run:app`.
-3. Set these environment variables in Railway:
+3. Set these environment variables in Render:
 
    | Variable | Value |
    |----------|-------|
    | `FLASK_ENV` | `production` |
    | `FLASK_SECRET_KEY` | a long random string |
    | `CORS_ORIGINS` | your Vercel frontend URL (e.g. `https://nestor.vercel.app`) |
+   | `SETUP_KEY` | a secret string you choose (remove after setup) |
 
-4. After the first deploy, run migrations via the Railway shell:
+4. After the first deploy, trigger migrations + seed remotely:
    ```bash
-   flask --app run.py db upgrade
-   flask --app run.py seed
+   curl -s -X POST https://your-app.onrender.com/setup \
+        -H "Content-Type: application/json" \
+        -d '{"key": "your-setup-key"}' | python -m json.tool
    ```
+   Expected response: `{"status": "ok", "results": {"migrations": "ok", "seed": {"works_added": 17, "texts_added": 20}}}`
+
+   Once setup is confirmed, **remove `SETUP_KEY`** from Render env vars to
+   disable the endpoint permanently.
 
 ### Frontend → Vercel
 
@@ -160,10 +166,10 @@ nestor/
 
    | Variable | Value |
    |----------|-------|
-   | `VITE_API_URL` | your Railway backend URL (e.g. `https://nestor-production.up.railway.app`) |
+   | `VITE_API_URL` | your Render backend URL (e.g. `https://nestor-production.onrender.com`) |
 
 4. Deploy. The `apiUrl()` helper in `src/lib/api.js` uses `VITE_API_URL` to
-   direct all API calls to Railway. In local dev, leave `VITE_API_URL` unset
+   direct all API calls to Render. In local dev, leave `VITE_API_URL` unset
    and the Vite proxy handles routing to `localhost:5000`.
 
 ---
@@ -177,7 +183,7 @@ nestor/
 - **Chapter caching** — chapters are parsed once from the IA plain text and
   persisted to Postgres. Subsequent loads hit the DB, not the IA endpoint.
 - **Session cookies** — Flask sessions with `SameSite=None; Secure` in production
-  so the Vercel frontend can send credentials cross-origin to Railway.
+  so the Vercel frontend can send credentials cross-origin to Render.
 - **Translation comparison** — `Annotation.work_id` is denormalised from
   `Text.work_id` at creation time, enabling fast cross-translation annotation
   queries without joins through the texts table.
